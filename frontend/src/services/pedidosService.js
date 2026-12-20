@@ -1,15 +1,27 @@
-
 import api from './api'
 import { MODO_MOCK, productosMock } from './mock'
 
 let pedidosSimulados = []
 
-export async function obtenerPedidos() {
+export async function obtenerPedidos(q = '') {
   if (MODO_MOCK) {
-    return pedidosSimulados
+    const termino = String(q || '').trim().toLowerCase()
+    if (!termino) return [...pedidosSimulados]
+
+    return pedidosSimulados.filter((pedido) => {
+      const idTexto = String(pedido.id || '')
+      const nombre = (pedido.nombre_cliente || pedido.usuario_nombre || '').toLowerCase()
+      const celular = (pedido.celular_cliente || '').toLowerCase()
+      return (
+        idTexto.includes(termino) ||
+        nombre.includes(termino) ||
+        celular.includes(termino)
+      )
+    })
   }
 
-  const respuesta = await api.get('/pedidos')
+  const config = q && String(q).trim() ? { params: { q: String(q).trim() } } : undefined
+  const respuesta = await api.get('/pedidos', config)
   return respuesta.data
 }
 
@@ -30,9 +42,17 @@ export async function obtenerPedidoPorId(id) {
   return respuesta.data
 }
 
-export async function crearPedido(items) {
+export async function crearPedido(datos) {
+  const payload = Array.isArray(datos)
+    ? { items: datos }
+    : {
+        items: datos.items,
+        nombre_cliente: datos.nombre_cliente,
+        celular_cliente: datos.celular_cliente,
+      }
+
   if (MODO_MOCK) {
-    const total = items.reduce((acumulado, item) => {
+    const total = (payload.items || []).reduce((acumulado, item) => {
       const producto = productosMock.find(
         (producto) => producto.id === item.producto_id
       )
@@ -42,17 +62,22 @@ export async function crearPedido(items) {
 
     const nuevoPedido = {
       id: Date.now(),
-      items,
+      usuario_id: 2,
+      usuario_nombre: payload.nombre_cliente || 'Cliente Demo',
+      nombre_cliente: payload.nombre_cliente || 'Cliente Demo',
+      celular_cliente: payload.celular_cliente || '',
+      fecha: new Date().toISOString(),
+      detalles: payload.items || [],
       total,
       estado: 'pendiente',
     }
 
-    pedidosSimulados.push(nuevoPedido)
+    pedidosSimulados = [nuevoPedido, ...pedidosSimulados]
 
     return nuevoPedido
   }
 
-  const respuesta = await api.post('/pedidos', { items })
+  const respuesta = await api.post('/pedidos', payload)
   return respuesta.data
 }
 

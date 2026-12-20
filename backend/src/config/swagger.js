@@ -87,6 +87,8 @@ const swaggerOptions = {
               enum: ['pendiente', 'preparando', 'entregado', 'cancelado'],
             },
             total: { type: 'number', example: 6000 },
+            nombre_cliente: { type: 'string', example: 'Camila Torres', nullable: true },
+            celular_cliente: { type: 'string', example: '3001234567', nullable: true },
             detalles: {
               type: 'array',
               items: { $ref: '#/components/schemas/PedidoDetalle' },

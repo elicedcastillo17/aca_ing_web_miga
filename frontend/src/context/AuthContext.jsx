@@ -6,15 +6,23 @@ const AuthContext = createContext()
 
 export function AuthProvider({ children }) {
   const [usuario, setUsuario] = useState(() => {
-    const usuarioGuardado = localStorage.getItem('usuario')
-    return usuarioGuardado ? JSON.parse(usuarioGuardado) : null
+    try {
+      const usuarioGuardado = localStorage.getItem('usuario')
+      return usuarioGuardado ? JSON.parse(usuarioGuardado) : null
+    } catch {
+      localStorage.removeItem('usuario')
+      localStorage.removeItem('token')
+      return null
+    }
   })
 
   const iniciarSesion = async (datos) => {
     const respuesta = await authService.iniciarSesion(datos)
 
-    setUsuario(respuesta.usuario)
-    localStorage.setItem('usuario', JSON.stringify(respuesta.usuario))
+    if (respuesta?.usuario) {
+      setUsuario(respuesta.usuario)
+      localStorage.setItem('usuario', JSON.stringify(respuesta.usuario))
+    }
 
     return respuesta.usuario
   }
@@ -22,8 +30,10 @@ export function AuthProvider({ children }) {
   const registrarUsuario = async (datos) => {
     const respuesta = await authService.registrarUsuario(datos)
 
-    setUsuario(respuesta.usuario)
-    localStorage.setItem('usuario', JSON.stringify(respuesta.usuario))
+    if (respuesta?.usuario) {
+      setUsuario(respuesta.usuario)
+      localStorage.setItem('usuario', JSON.stringify(respuesta.usuario))
+    }
 
     return respuesta.usuario
   }
@@ -36,6 +46,8 @@ export function AuthProvider({ children }) {
 
   const estaAutenticado = Boolean(usuario)
   const esAdmin = usuario?.rol === 'admin'
+  const esEmpleado = usuario?.rol === 'empleado'
+  const esStaff = esAdmin || esEmpleado
 
   return (
     <AuthContext.Provider
@@ -46,6 +58,8 @@ export function AuthProvider({ children }) {
         cerrarSesion,
         estaAutenticado,
         esAdmin,
+        esEmpleado,
+        esStaff,
       }}
     >
       {children}

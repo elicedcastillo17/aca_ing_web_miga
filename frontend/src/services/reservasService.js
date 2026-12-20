@@ -1,4 +1,3 @@
-
 import api from './api'
 import { MODO_MOCK } from './mock'
 
@@ -26,12 +25,25 @@ export async function obtenerDisponibilidad(fecha) {
   return respuesta.data
 }
 
-export async function obtenerReservas() {
+export async function obtenerReservas(q = '') {
   if (MODO_MOCK) {
-    return reservasSimuladas
+    const termino = String(q || '').trim().toLowerCase()
+    if (!termino) return [...reservasSimuladas]
+
+    return reservasSimuladas.filter((reserva) => {
+      const idTexto = String(reserva.id || '')
+      const nombre = (reserva.nombre_cliente || reserva.usuario_nombre || '').toLowerCase()
+      const celular = (reserva.celular_cliente || '').toLowerCase()
+      return (
+        idTexto.includes(termino) ||
+        nombre.includes(termino) ||
+        celular.includes(termino)
+      )
+    })
   }
 
-  const respuesta = await api.get('/reservas')
+  const config = q && String(q).trim() ? { params: { q: String(q).trim() } } : undefined
+  const respuesta = await api.get('/reservas', config)
   return respuesta.data
 }
 
@@ -39,16 +51,38 @@ export async function crearReserva(datos) {
   if (MODO_MOCK) {
     const nuevaReserva = {
       id: Date.now(),
-      ...datos,
+      usuario_id: 2,
+      usuario_nombre: datos.nombre_cliente || 'Cliente Demo',
+      nombre_cliente: datos.nombre_cliente || 'Cliente Demo',
+      celular_cliente: datos.celular_cliente || '',
+      fecha: datos.fecha,
+      hora: datos.hora,
+      num_personas: datos.num_personas,
+      notas: datos.notas || '',
       estado: 'pendiente',
     }
 
-    reservasSimuladas.push(nuevaReserva)
+    reservasSimuladas = [nuevaReserva, ...reservasSimuladas]
 
     return nuevaReserva
   }
 
   const respuesta = await api.post('/reservas', datos)
+  return respuesta.data
+}
+
+export async function actualizarEstadoReserva(id, estado) {
+  if (MODO_MOCK) {
+    reservasSimuladas = reservasSimuladas.map((reserva) =>
+      reserva.id === Number(id) ? { ...reserva, estado } : reserva
+    )
+
+    return reservasSimuladas.find(
+      (reserva) => reserva.id === Number(id)
+    )
+  }
+
+  const respuesta = await api.patch(`/reservas/${id}/estado`, { estado })
   return respuesta.data
 }
 

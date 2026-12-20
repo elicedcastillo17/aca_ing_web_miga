@@ -4,6 +4,54 @@ const repo = require('../repositories/pedidosRepository');
 const ESTADOS_PEDIDO = ['pendiente', 'preparando', 'entregado', 'cancelado'];
 const MAX_PG_INT = 2147483647;
 const MAX_TOTAL = 99999999.99;
+const CELULAR_REGEX = /^[0-9+\-\s()]{7,20}$/;
+
+const esStaff = (u) => Boolean(u && (u.rol === 'admin' || u.rol === 'empleado'));
+
+function validarContactoCliente(contacto = {}) {
+  let nombreCliente = null;
+  if (contacto.nombre_cliente !== undefined && contacto.nombre_cliente !== null) {
+    if (typeof contacto.nombre_cliente !== 'string') {
+      throw new AppError(400, 'El nombre del cliente debe ser un texto válido');
+    }
+    const trimmed = contacto.nombre_cliente.trim();
+    if (!trimmed || trimmed.length > 100) {
+      throw new AppError(400, 'El nombre del cliente debe tener entre 1 y 100 caracteres');
+    }
+    nombreCliente = trimmed;
+  } else if (typeof contacto.usuarioNombre === 'string' && contacto.usuarioNombre.trim()) {
+    nombreCliente = contacto.usuarioNombre.trim().slice(0, 100);
+  }
+
+  let celularCliente = null;
+  if (contacto.celular_cliente !== undefined && contacto.celular_cliente !== null) {
+    if (typeof contacto.celular_cliente !== 'string') {
+      throw new AppError(400, 'El celular del cliente debe ser un texto válido');
+    }
+    const trimmed = contacto.celular_cliente.trim();
+    if (trimmed.length > 0) {
+      if (!CELULAR_REGEX.test(trimmed)) {
+        throw new AppError(400, 'El celular del cliente debe tener entre 7 y 20 caracteres numéricos válidos');
+      }
+      celularCliente = trimmed;
+    }
+  }
+
+  return { nombre_cliente: nombreCliente, celular_cliente: celularCliente };
+}
+
+function parseFiltrosBusqueda(filtros = {}) {
+  let id = null;
+  if (filtros.id !== undefined && filtros.id !== null && String(filtros.id).trim() !== '') {
+    const parsed = Number(filtros.id);
+    if (!Number.isInteger(parsed) || parsed <= 0 || parsed > MAX_PG_INT) {
+      throw new AppError(400, 'El parámetro id debe ser un entero positivo');
+    }
+    id = parsed;
+  }
+  const q = typeof filtros.q === 'string' && filtros.q.trim() !== '' ? filtros.q.trim() : null;
+  return { id, q };
+}
 
 function calcularTotal(items) {
   const suma = items.reduce((acc, i) => acc + Number(i.precio) * i.cantidad, 0);
@@ -86,8 +134,9 @@ async function restaurarStockPedido(client, pedidoId) {
   }
 }
 
-async function crearPedido(usuarioId, items) {
+async function crearPedido(usuarioId, items, contacto = {}) {
   const itemsConsolidados = validarYConsolidarItems(items);
+  const datosContacto = validarContactoCliente(contacto);
 
   const client = await repo.obtenerClient();
   try {
@@ -117,7 +166,7 @@ async function crearPedido(usuarioId, items) {
       throw new AppError(400, 'El total del pedido excede el límite permitido');
     }
 
-    const pedido = await repo.crearPedido(client, usuarioId, total);
+    const pedido = await repo.crearPedido(client, usuarioId, total, datosContacto);
 
     for (const d of detalles) {
       await repo.crearDetallePedido(client, pedido.id, d.producto_id, d.cantidad, d.precio);
@@ -141,11 +190,12 @@ async function crearPedido(usuarioId, items) {
   }
 }
 
-async function listarPedidos(usuario) {
+async function listarPedidos(usuario, filtros = {}) {
+  const { id, q } = parseFiltrosBusqueda(filtros);
   const pedidos =
-    usuario.rol === 'admin'
-      ? await repo.listarTodos()
-      : await repo.listarPorUsuario(usuario.id);
+    esStaff(usuario)
+      ? await repo.listarTodos({ id, q })
+      : await repo.listarPorUsuario(usuario.id, { id, q });
 
   if (pedidos.length === 0) return [];
 
@@ -168,7 +218,7 @@ async function obtenerPedidoPorId(rawId, usuario) {
   if (!pedido) {
     throw new AppError(404, 'El pedido no existe');
   }
-  if (usuario.rol !== 'admin' && Number(pedido.usuario_id) !== Number(usuario.id)) {
+  if (!esStaff(usuario) && Number(pedido.usuario_id) !== Number(usuario.id)) {
     throw new AppError(403, 'No tienes permiso para ver este pedido');
   }
   const detalles = await repo.listarDetallesPorPedido(id);
@@ -228,7 +278,7 @@ async function cancelarPedido(rawId, usuario) {
     if (!pedido) {
       throw new AppError(404, 'El pedido no existe');
     }
-    if (usuario.rol !== 'admin' && Number(pedido.usuario_id) !== Number(usuario.id)) {
+    if (!esStaff(usuario) && Number(pedido.usuario_id) !== Number(usuario.id)) {
       throw new AppError(403, 'No tienes permiso para cancelar este pedido');
     }
     if (pedido.estado === 'cancelado') {
@@ -237,7 +287,7 @@ async function cancelarPedido(rawId, usuario) {
     if (pedido.estado === 'entregado') {
       throw new AppError(400, 'No se puede cancelar un pedido que ya fue entregado');
     }
-    if (usuario.rol !== 'admin' && pedido.estado !== 'pendiente') {
+    if (!esStaff(usuario) && pedido.estado !== 'pendiente') {
       throw new AppError(
         400,
         'Solo puedes cancelar pedidos que estén en estado pendiente',

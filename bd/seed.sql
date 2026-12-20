@@ -3,25 +3,27 @@
 -- Issue #20 · Contrato: bd/SPEC_BD.md
 --
 -- Resumen de registros precargados:
---   - 4 usuarios (1 admin, 3 clientes; hashes bcrypt coste 10)
+--   - 5 usuarios (1 admin, 1 empleado, 3 clientes; hashes bcrypt coste 10)
 --   - 30 productos en 5 categorías colombianas (precios en COP; 29 disponibles)
 --   - 7 horarios de atención (0 = domingo .. 6 = sábado)
 --   - 4 pedidos y 8 detalles de pedido (cubriendo los 4 estados)
 --   - 4 reservas (cubriendo los 3 estados, sin colisión con pruebas Bruno)
 --
 -- Credenciales de demostración:
---   Admin:   admin@panaderia.com          / Admin12345
---   Cliente: cliente@panaderia.com        / Cliente12345
---   Cliente: camila.torres@migamadre.co   / Cliente12345
---   Cliente: andres.morales@migamadre.co  / Cliente12345
+--   Admin:    admin@panaderia.com          / Admin12345
+--   Empleado: empleado@panaderia.com       / Empleado12345
+--   Cliente:  cliente@panaderia.com        / Cliente12345
+--   Cliente:  camila.torres@migamadre.co   / Cliente12345
+--   Cliente:  andres.morales@migamadre.co  / Cliente12345
 -- ============================================================================
 
--- 1. Usuarios de demostración (4 registros; siempre primero)
+-- 1. Usuarios de demostración (5 registros; siempre primero)
 INSERT INTO usuarios (nombre, correo, contrasena, rol) VALUES
 ('Administrador', 'admin@panaderia.com', '$2b$10$R/BfcKQ7R69ijrgFJuXSNOJ7C8nsXUWV.JSEOh25x2OIWagDeOD0a', 'admin'),
 ('Cliente Demo', 'cliente@panaderia.com', '$2b$10$V9VNuXSggdbNX/OuuRnZN.G5fEpZ7Ovupz6q7Jm52C.wQ2gP2JuPi', 'cliente'),
 ('Camila Torres', 'camila.torres@migamadre.co', '$2b$10$mGHwU82x5WAwjaS7uBbf4.Sx4gIF3yjfFQmKOCgJlQNOyW4lIqw4K', 'cliente'),
-('Andrés Morales', 'andres.morales@migamadre.co', '$2b$10$1ZjX9ycoJJn7xv5mOhiCCe.EkThHIxXvihTzHQcNdTOtypj.72bAC', 'cliente');
+('Andrés Morales', 'andres.morales@migamadre.co', '$2b$10$1ZjX9ycoJJn7xv5mOhiCCe.EkThHIxXvihTzHQcNdTOtypj.72bAC', 'cliente'),
+('Empleado Panadería', 'empleado@panaderia.com', '$2b$10$eRAIvqrXBzrthmwwuZYDRukksSKaWmLXaGq8RiVluqnH0WuZ2/P7m', 'empleado');
 
 -- 2. Productos (30 productos en 5 categorías; id = 1 con stock >= 50 para pruebas Bruno 10 y 11)
 INSERT INTO productos (nombre, descripcion, precio, stock, categoria, imagen_url, disponible) VALUES
@@ -72,11 +74,11 @@ INSERT INTO horarios (dia_semana, hora_apertura, hora_cierre, cupo_por_franja, a
 (6, '07:00', '20:00', 24, true);
 
 -- 4. Pedidos de demostración (4 registros cubriendo los 4 estados)
-INSERT INTO pedidos (usuario_id, estado, total) VALUES
-(2, 'entregado', 15500),
-(2, 'preparando', 25500),
-(3, 'pendiente', 23500),
-(4, 'cancelado', 13500);
+INSERT INTO pedidos (usuario_id, estado, total, nombre_cliente, celular_cliente) VALUES
+(2, 'entregado', 15500, 'Cliente Demo', '3001234567'),
+(2, 'preparando', 25500, 'Cliente Demo', '3001234567'),
+(3, 'pendiente', 23500, 'Camila Torres', '3109876543'),
+(4, 'cancelado', 13500, 'Andrés Morales', '3204567890');
 
 -- 5. Detalle de pedidos (8 registros alineados con los precios de productos y totales)
 INSERT INTO detalle_pedido (pedido_id, producto_id, cantidad, precio_unitario) VALUES
@@ -90,8 +92,8 @@ INSERT INTO detalle_pedido (pedido_id, producto_id, cantidad, precio_unitario) V
 (4, 26, 1, 4500);
 
 -- 6. Reservas de demostración (4 registros cubriendo los 3 estados; sin usar 2027-06-15 10:00 de Bruno 14)
-INSERT INTO reservas (usuario_id, fecha, hora, num_personas, estado, notas) VALUES
-(2, '2027-06-18', '09:00', 2, 'confirmada', 'Mesa cerca de la ventana para desayuno santafereño'),
-(2, '2027-06-19', '16:00', 4, 'pendiente', 'Onces con chocolate santafereño y almojábanas'),
-(3, '2027-06-20', '10:00', 3, 'confirmada', 'Cumpleaños familiar, preguntar por torta de chocolate'),
-(4, '2027-06-21', '11:00', 2, 'cancelada', 'Cambio de horario personal');
+INSERT INTO reservas (usuario_id, fecha, hora, num_personas, estado, notas, nombre_cliente, celular_cliente) VALUES
+(2, '2027-06-18', '09:00', 2, 'confirmada', 'Mesa cerca de la ventana para desayuno santafereño', 'Cliente Demo', '3001234567'),
+(2, '2027-06-19', '16:00', 4, 'pendiente', 'Onces con chocolate santafereño y almojábanas', 'Cliente Demo', '3001234567'),
+(3, '2027-06-20', '10:00', 3, 'confirmada', 'Cumpleaños familiar, preguntar por torta de chocolate', 'Camila Torres', '3109876543'),
+(4, '2027-06-21', '11:00', 2, 'cancelada', 'Cambio de horario personal', 'Andrés Morales', '3204567890');

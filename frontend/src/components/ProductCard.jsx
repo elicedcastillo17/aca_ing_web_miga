@@ -1,7 +1,9 @@
 
+import { Link } from 'react-router-dom'
+
 function ProductCard({ producto, onAgregar }) {
   const formatoPrecio = (precio) =>
-    precio.toLocaleString('es-CO', {
+    Number(precio).toLocaleString('es-CO', {
       style: 'currency',
       currency: 'COP',
       maximumFractionDigits: 0,
@@ -24,7 +26,9 @@ function ProductCard({ producto, onAgregar }) {
           </div>
 
           <h3 className="text-lg font-bold text-ink">
-            {producto.nombre}
+            <Link to={`/producto/${producto.id}`} className="hover:text-crust hover:underline">
+              {producto.nombre}
+            </Link>
           </h3>
 
           <p className="mt-2 text-sm leading-relaxed text-soft">
@@ -39,7 +43,7 @@ function ProductCard({ producto, onAgregar }) {
 
       <button
         type="button"
-        onClick={() => onAgregar(producto)}
+        onClick={() => onAgregar({ ...producto, precio: Number(producto.precio) })}
         className="mt-5 w-full rounded-xl bg-ink px-5 py-3 font-semibold text-white transition hover:bg-crust"
       >
         + Agregar al carrito

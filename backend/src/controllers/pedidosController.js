@@ -1,12 +1,19 @@
 const service = require('../services/pedidoService');
 
 exports.crear = async (req, res) => {
-  const pedido = await service.crearPedido(req.usuario.id, req.body?.items);
+  const pedido = await service.crearPedido(req.usuario.id, req.body?.items, {
+    nombre_cliente: req.body?.nombre_cliente,
+    celular_cliente: req.body?.celular_cliente,
+    usuarioNombre: req.usuario?.nombre,
+  });
   res.status(201).json(pedido);
 };
 
 exports.listar = async (req, res) => {
-  const pedidos = await service.listarPedidos(req.usuario);
+  const pedidos = await service.listarPedidos(req.usuario, {
+    q: req.query?.q,
+    id: req.query?.id,
+  });
   res.status(200).json(pedidos);
 };
 

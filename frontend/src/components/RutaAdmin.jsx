@@ -3,13 +3,13 @@ import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 function RutaAdmin() {
-  const { estaAutenticado, esAdmin } = useAuth()
+  const { estaAutenticado, esStaff } = useAuth()
 
   if (!estaAutenticado) {
     return <Navigate to="/login" replace />
   }
 
-  if (!esAdmin) {
+  if (!esStaff) {
     return <Navigate to="/" replace />
   }
 

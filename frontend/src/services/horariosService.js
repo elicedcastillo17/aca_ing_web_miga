@@ -3,13 +3,13 @@ import api from './api'
 import { MODO_MOCK } from './mock'
 
 const horariosMock = [
-  { id: 1, dia: 'Lunes', hora_apertura: '06:30', hora_cierre: '18:00' },
-  { id: 2, dia: 'Martes', hora_apertura: '06:30', hora_cierre: '18:00' },
-  { id: 3, dia: 'Miércoles', hora_apertura: '06:30', hora_cierre: '18:00' },
-  { id: 4, dia: 'Jueves', hora_apertura: '06:30', hora_cierre: '18:00' },
-  { id: 5, dia: 'Viernes', hora_apertura: '06:30', hora_cierre: '18:00' },
-  { id: 6, dia: 'Sábado', hora_apertura: '06:30', hora_cierre: '18:00' },
-  { id: 7, dia: 'Domingo', hora_apertura: '06:30', hora_cierre: '18:00' },
+  { id: 1, dia_semana: 0, hora_apertura: '07:00:00', hora_cierre: '15:00:00', cupo_por_franja: 20, activo: true },
+  { id: 2, dia_semana: 1, hora_apertura: '07:00:00', hora_cierre: '19:00:00', cupo_por_franja: 20, activo: true },
+  { id: 3, dia_semana: 2, hora_apertura: '07:00:00', hora_cierre: '19:00:00', cupo_por_franja: 20, activo: true },
+  { id: 4, dia_semana: 3, hora_apertura: '07:00:00', hora_cierre: '19:00:00', cupo_por_franja: 20, activo: true },
+  { id: 5, dia_semana: 4, hora_apertura: '07:00:00', hora_cierre: '19:00:00', cupo_por_franja: 20, activo: true },
+  { id: 6, dia_semana: 5, hora_apertura: '07:00:00', hora_cierre: '19:00:00', cupo_por_franja: 20, activo: true },
+  { id: 7, dia_semana: 6, hora_apertura: '07:00:00', hora_cierre: '20:00:00', cupo_por_franja: 24, activo: true },
 ]
 
 export async function obtenerHorarios() {

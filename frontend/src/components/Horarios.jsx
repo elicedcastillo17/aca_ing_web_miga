@@ -1,14 +1,54 @@
-const horarios = [
-  { dia: 'Lunes', hora: 'Cerrado', cerrado: true },
-  { dia: 'Martes', hora: '6:30 a. m. – 7:00 p. m.' },
-  { dia: 'Miércoles', hora: '6:30 a. m. – 7:00 p. m.' },
-  { dia: 'Jueves', hora: '6:30 a. m. – 7:00 p. m.' },
-  { dia: 'Viernes', hora: '6:30 a. m. – 7:00 p. m.' },
-  { dia: 'Sábado', hora: '7:00 a. m. – 8:00 p. m.' },
-  { dia: 'Domingo', hora: '7:00 a. m. – 3:00 p. m.' },
+import { useEffect, useState } from 'react'
+import { obtenerHorarios } from '../services/horariosService'
+import Mensaje from './Mensaje'
+
+const DIAS_SEMANA = [
+  'Domingo',
+  'Lunes',
+  'Martes',
+  'Miércoles',
+  'Jueves',
+  'Viernes',
+  'Sábado',
 ]
 
 function Horarios() {
+  const [horarios, setHorarios] = useState([])
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let activo = true
+
+    async function cargarHorarios() {
+      setCargando(true)
+      setError('')
+
+      try {
+        const data = await obtenerHorarios()
+        if (activo) {
+          setHorarios(Array.isArray(data) ? data : [])
+        }
+      } catch (err) {
+        if (activo) {
+          setError(err.message || 'No fue posible cargar los horarios.')
+        }
+      } finally {
+        if (activo) {
+          setCargando(false)
+        }
+      }
+    }
+
+    cargarHorarios()
+
+    return () => {
+      activo = false
+    }
+  }, [])
+
+  const formatoHora = (hora) => String(hora || '').slice(0, 5)
+
   return (
     <section id="horario" className="bg-ink px-6 py-20 text-white">
       <div className="mx-auto grid max-w-6xl gap-12 md:grid-cols-2">
@@ -54,23 +94,42 @@ function Horarios() {
             Estamos aquí para recibirte.
           </p>
 
-          <div className="mt-6 divide-y divide-line">
-            {horarios.map((item) => (
-              <div
-                key={item.dia}
-                className="flex items-center justify-between gap-4 py-4"
-              >
-                <span className="font-semibold">{item.dia}</span>
+          {error && (
+            <div className="mt-4">
+              <Mensaje tipo="error" texto={error} />
+            </div>
+          )}
 
-                <span className={item.cerrado ? 'text-crust font-semibold' : 'text-soft'}>
-                  {item.hora}
-                </span>
-              </div>
-            ))}
-          </div>
+          {cargando ? (
+            <p className="py-8 text-center text-sm text-soft">
+              Cargando horarios...
+            </p>
+          ) : (
+            <div className="mt-6 divide-y divide-line">
+              {horarios.map((item) => {
+                const nombreDia = DIAS_SEMANA[item.dia_semana] || item.dia || `Día ${item.dia_semana}`
+                const cerrado = item.activo === false
+
+                return (
+                  <div
+                    key={item.id ?? item.dia_semana}
+                    className="flex items-center justify-between gap-4 py-4"
+                  >
+                    <span className="font-semibold">{nombreDia}</span>
+
+                    <span className={cerrado ? 'text-crust font-semibold' : 'text-soft'}>
+                      {cerrado
+                        ? 'Cerrado'
+                        : `${formatoHora(item.hora_apertura)} – ${formatoHora(item.hora_cierre)}`}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          )}
 
           <p className="mt-5 rounded-xl bg-flour p-4 text-sm text-soft">
-            Recuerda que los lunes descansamos para preparar todo con amor.
+            Consulta nuestra disponibilidad en tiempo real para reservar tu mesa.
           </p>
         </div>
       </div>

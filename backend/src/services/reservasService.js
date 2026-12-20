@@ -4,6 +4,39 @@ const repo = require('../repositories/reservasRepository');
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+const CELULAR_REGEX = /^[0-9+\-\s()]{7,20}$/;
+
+function validarContactoCliente(datos, usuarioNombre = null) {
+  let nombreCliente = null;
+  if (datos?.nombre_cliente !== undefined && datos?.nombre_cliente !== null) {
+    if (typeof datos.nombre_cliente !== 'string') {
+      throw new AppError(400, 'El nombre del cliente debe ser un texto válido');
+    }
+    const trimmed = datos.nombre_cliente.trim();
+    if (!trimmed || trimmed.length > 100) {
+      throw new AppError(400, 'El nombre del cliente debe tener entre 1 y 100 caracteres');
+    }
+    nombreCliente = trimmed;
+  } else if (typeof usuarioNombre === 'string' && usuarioNombre.trim()) {
+    nombreCliente = usuarioNombre.trim().slice(0, 100);
+  }
+
+  let celularCliente = null;
+  if (datos?.celular_cliente !== undefined && datos?.celular_cliente !== null) {
+    if (typeof datos.celular_cliente !== 'string') {
+      throw new AppError(400, 'El celular del cliente debe ser un texto válido');
+    }
+    const trimmed = datos.celular_cliente.trim();
+    if (trimmed.length > 0) {
+      if (!CELULAR_REGEX.test(trimmed)) {
+        throw new AppError(400, 'El celular del cliente debe tener entre 7 y 20 caracteres numéricos válidos');
+      }
+      celularCliente = trimmed;
+    }
+  }
+
+  return { nombreCliente, celularCliente };
+}
 
 function fechaValida(fecha) {
   if (typeof fecha !== 'string' || !FECHA.test(fecha)) return false;
@@ -45,7 +78,7 @@ async function disponibilidad(fecha) {
   return resultado;
 }
 
-async function crear(usuarioId, datos) {
+async function crear(usuarioId, datos, usuarioNombre = null) {
   const { fecha, hora, notas } = datos || {};
   const numPersonas = (datos || {}).num_personas;
 
@@ -56,10 +89,11 @@ async function crear(usuarioId, datos) {
   }
   // (2) fecha no pasada
   if (fecha < hoyColombia()) throw new AppError(400, 'No se puede reservar en una fecha pasada');
-  // (3) número de personas
+  // (3) número de personas y datos de contacto del cliente (en memoria, antes de consultar BD)
   if (!Number.isInteger(numPersonas) || numPersonas < 1 || numPersonas > 10) {
     throw new AppError(400, 'El número de personas debe ser un entero entre 1 y 10');
   }
+  const { nombreCliente, celularCliente } = validarContactoCliente(datos, usuarioNombre);
   // (4) horario activo ese día  -> PRIMERA consulta a la base de datos (la prueba PA-06 depende de este orden)
   const horario = await repo.horarioDelDia(diaSemana(fecha));
   if (!horario) throw new AppError(400, 'La panadería no atiende ese día');
@@ -76,7 +110,15 @@ async function crear(usuarioId, datos) {
     throw new AppError(400, `No hay cupo suficiente en esa franja: quedan ${Math.max(0, horario.cupo_por_franja - ocupados)} lugares`);
   }
 
-  return repo.crear({ usuarioId, fecha, hora, numPersonas, notas: notas || '' });
+  return repo.crear({
+    usuarioId,
+    fecha,
+    hora,
+    numPersonas,
+    notas: notas || '',
+    nombreCliente,
+    celularCliente,
+  });
 }
 
 module.exports = { disponibilidad, crear, franjas, diaSemana, fechaValida };

@@ -19,8 +19,12 @@ function Login() {
     setCargando(true)
 
     try {
-      await iniciarSesion({ correo, contrasena })
-      navigate('/')
+      const usuario = await iniciarSesion({ correo, contrasena })
+      if (usuario?.rol === 'admin' || usuario?.rol === 'empleado') {
+        navigate('/admin')
+      } else {
+        navigate('/')
+      }
     } catch (error) {
       setError(error.message || 'No fue posible iniciar sesión.')
     } finally {

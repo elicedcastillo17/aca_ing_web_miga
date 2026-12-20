@@ -42,3 +42,63 @@ test('PA-06: una reserva fuera del horario devuelve 400', async () => {
     .send({ fecha: '2099-01-06', hora: '03:00', num_personas: 2, notas: '' });
   expect(res.status).toBe(400);
 });
+
+test('rol empleado recibe 403 en POST /api/productos (solo admin)', async () => {
+  const tokenEmpleado = jwt.sign({ id: 5, nombre: 'Empleado', rol: 'empleado' }, 'secreto-de-prueba');
+  const res = await request(app).post('/api/productos')
+    .set('Authorization', `Bearer ${tokenEmpleado}`)
+    .send({ nombre: 'Pan', precio: 1000, stock: 5, categoria: 'Panes' });
+  expect(res.status).toBe(403);
+});
+
+test('rol empleado recibe 200 en PATCH /api/reservas/:id/estado (permiso staff)', async () => {
+  const tokenEmpleado = jwt.sign({ id: 5, nombre: 'Empleado', rol: 'empleado' }, 'secreto-de-prueba');
+  pool.query
+    .mockResolvedValueOnce({
+      rows: [{ id: 10, usuario_id: 2, estado: 'pendiente' }],
+    })
+    .mockResolvedValueOnce({
+      rows: [{
+        id: 10,
+        usuario_id: 2,
+        fecha: '2099-01-06',
+        hora: '10:00',
+        num_personas: 2,
+        estado: 'confirmada',
+        notas: '',
+        nombre_cliente: 'Cliente Demo',
+        celular_cliente: '3001234567',
+      }],
+    });
+  const res = await request(app).patch('/api/reservas/10/estado')
+    .set('Authorization', `Bearer ${tokenEmpleado}`)
+    .send({ estado: 'confirmada' });
+  expect(res.status).toBe(200);
+  expect(res.body.estado).toBe('confirmada');
+});
+
+test('POST /api/reservas con celular_cliente inválido devuelve 400', async () => {
+  const token = jwt.sign({ id: 2, nombre: 'Cliente Demo', rol: 'cliente' }, 'secreto-de-prueba');
+  const res = await request(app).post('/api/reservas')
+    .set('Authorization', `Bearer ${token}`)
+    .send({
+      fecha: '2099-01-06',
+      hora: '10:00',
+      num_personas: 2,
+      notas: '',
+      celular_cliente: '12',
+    });
+  expect(res.status).toBe(400);
+  expect(pool.query).not.toHaveBeenCalled();
+});
+
+test('POST /api/pedidos con celular_cliente inválido devuelve 400', async () => {
+  const token = jwt.sign({ id: 2, nombre: 'Cliente Demo', rol: 'cliente' }, 'secreto-de-prueba');
+  const res = await request(app).post('/api/pedidos')
+    .set('Authorization', `Bearer ${token}`)
+    .send({
+      items: [{ producto_id: 1, cantidad: 2 }],
+      celular_cliente: 'abc',
+    });
+  expect(res.status).toBe(400);
+});

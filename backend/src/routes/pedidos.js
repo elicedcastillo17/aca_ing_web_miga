@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const ctrl = require('../controllers/pedidosController');
-const { verificarToken, soloAdmin } = require('../utils/authBridge');
+const { verificarToken, soloStaff } = require('../utils/authBridge');
 
 /**
  * @openapi
@@ -22,6 +22,14 @@ const { verificarToken, soloAdmin } = require('../utils/authBridge');
  *                 type: array
  *                 items:
  *                   $ref: '#/components/schemas/PedidoItemInput'
+ *               nombre_cliente:
+ *                 type: string
+ *                 maxLength: 100
+ *                 example: Camila Torres
+ *               celular_cliente:
+ *                 type: string
+ *                 maxLength: 20
+ *                 example: '3001234567'
  *     responses:
  *       201:
  *         description: Pedido creado (total calculado en el servidor)
@@ -56,10 +64,23 @@ router.post('/', verificarToken, ctrl.crear);
  * @openapi
  * /api/pedidos:
  *   get:
- *     summary: Lista los pedidos del usuario autenticado
+ *     summary: Lista los pedidos (el cliente ve los suyos; admin y empleado ven todos)
  *     tags: [Pedidos]
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: q
+ *         required: false
+ *         schema:
+ *           type: string
+ *         description: Búsqueda por id, nombre_cliente o celular_cliente
+ *       - in: query
+ *         name: id
+ *         required: false
+ *         schema:
+ *           type: integer
+ *         description: Filtro exacto por id del pedido
  *     responses:
  *       200:
  *         description: Arreglo de pedidos con su detalle
@@ -124,7 +145,7 @@ router.get('/:id', verificarToken, ctrl.obtener);
  * @openapi
  * /api/pedidos/{id}/estado:
  *   patch:
- *     summary: Cambia el estado de un pedido
+ *     summary: Cambia el estado de un pedido (admin o empleado)
  *     tags: [Pedidos]
  *     security:
  *       - bearerAuth: []
@@ -175,7 +196,7 @@ router.get('/:id', verificarToken, ctrl.obtener);
  *               error: No encontrado
  *               mensaje: El pedido no existe
  */
-router.patch('/:id/estado', verificarToken, soloAdmin, ctrl.actualizarEstado);
+router.patch('/:id/estado', verificarToken, soloStaff, ctrl.actualizarEstado);
 
 /**
  * @openapi

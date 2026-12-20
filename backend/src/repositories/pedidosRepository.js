@@ -24,10 +24,14 @@ exports.sumarStock = async (client, productoId, cantidad) => {
   );
 };
 
-exports.crearPedido = async (client, usuarioId, total) => {
+exports.crearPedido = async (client, usuarioId, total, contacto = {}) => {
+  const nombreCliente = contacto?.nombre_cliente ?? null;
+  const celularCliente = contacto?.celular_cliente ?? null;
   const { rows } = await client.query(
-    'INSERT INTO pedidos (usuario_id, total) VALUES ($1, $2) RETURNING *',
-    [usuarioId, total],
+    `INSERT INTO pedidos (usuario_id, total, nombre_cliente, celular_cliente)
+     VALUES ($1, $2, $3, $4)
+     RETURNING *`,
+    [usuarioId, total, nombreCliente, celularCliente],
   );
   return rows[0];
 };
@@ -64,30 +68,60 @@ exports.actualizarEstadoConClient = async (client, id, estado) => {
   return rows[0] || null;
 };
 
-exports.listarTodos = async () => {
+const CAMPOS_PEDIDO = `p.id, p.usuario_id, p.fecha, p.estado, p.total,
+  COALESCE(p.nombre_cliente, u.nombre) AS nombre_cliente,
+  p.celular_cliente,
+  u.nombre AS usuario_nombre,
+  u.correo AS usuario_correo`;
+
+function construirFiltrosPedidos(condiciones, params, filtros = {}) {
+  if (filtros.id) {
+    params.push(filtros.id);
+    condiciones.push(`p.id = $${params.length}`);
+  }
+  if (filtros.q) {
+    params.push(`%${filtros.q}%`);
+    const idx = params.length;
+    condiciones.push(
+      `(p.id::text ILIKE $${idx} OR COALESCE(p.nombre_cliente, u.nombre) ILIKE $${idx} OR COALESCE(p.celular_cliente, '') ILIKE $${idx})`,
+    );
+  }
+}
+
+exports.listarTodos = async (filtros = {}) => {
+  const condiciones = [];
+  const params = [];
+  construirFiltrosPedidos(condiciones, params, filtros);
+  const where = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : '';
   const { rows } = await pool.query(
-    `SELECT p.*, u.nombre AS usuario_nombre, u.correo AS usuario_correo
+    `SELECT ${CAMPOS_PEDIDO}
      FROM pedidos p
      JOIN usuarios u ON u.id = p.usuario_id
+     ${where}
      ORDER BY p.fecha DESC, p.id DESC`,
+    params,
   );
   return rows;
 };
 
-exports.listarPorUsuario = async (usuarioId) => {
+exports.listarPorUsuario = async (usuarioId, filtros = {}) => {
+  const condiciones = ['p.usuario_id = $1'];
+  const params = [usuarioId];
+  construirFiltrosPedidos(condiciones, params, filtros);
   const { rows } = await pool.query(
-    `SELECT p.*
+    `SELECT ${CAMPOS_PEDIDO}
      FROM pedidos p
-     WHERE p.usuario_id = $1
+     JOIN usuarios u ON u.id = p.usuario_id
+     WHERE ${condiciones.join(' AND ')}
      ORDER BY p.fecha DESC, p.id DESC`,
-    [usuarioId],
+    params,
   );
   return rows;
 };
 
 exports.buscarPorId = async (id) => {
   const { rows } = await pool.query(
-    `SELECT p.*, u.nombre AS usuario_nombre, u.correo AS usuario_correo
+    `SELECT ${CAMPOS_PEDIDO}
      FROM pedidos p
      JOIN usuarios u ON u.id = p.usuario_id
      WHERE p.id = $1`,

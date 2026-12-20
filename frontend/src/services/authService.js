@@ -4,6 +4,7 @@ import {
   MODO_MOCK,
   usuarioMock,
   administradorMock,
+  empleadoMock,
 } from './mock'
 
 export async function iniciarSesion(datos) {
@@ -12,6 +13,8 @@ export async function iniciarSesion(datos) {
 
     if (datos.correo === administradorMock.correo) {
       usuario = administradorMock
+    } else if (datos.correo === empleadoMock.correo) {
+      usuario = empleadoMock
     } else if (datos.correo === usuarioMock.correo) {
       usuario = usuarioMock
     } else {

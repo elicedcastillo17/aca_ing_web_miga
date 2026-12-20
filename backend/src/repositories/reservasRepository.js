@@ -16,30 +16,76 @@ exports.ocupados = async (fecha, hora) =>
     [fecha, hora]
   )).rows[0].ocupados);
 
-exports.crear = async ({ usuarioId, fecha, hora, numPersonas, notas }) =>
+exports.crear = async ({
+  usuarioId,
+  fecha,
+  hora,
+  numPersonas,
+  notas,
+  nombreCliente = null,
+  celularCliente = null,
+}) =>
   (await pool.query(
-    `INSERT INTO reservas (usuario_id, fecha, hora, num_personas, notas)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO reservas (usuario_id, fecha, hora, num_personas, notas, nombre_cliente, celular_cliente)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING id, usuario_id, to_char(fecha, 'YYYY-MM-DD') AS fecha,
-               to_char(hora, 'HH24:MI') AS hora, num_personas, estado, notas`,
-    [usuarioId, fecha, hora, numPersonas, notas]
+               to_char(hora, 'HH24:MI') AS hora, num_personas, estado, notas,
+               nombre_cliente, celular_cliente`,
+    [usuarioId, fecha, hora, numPersonas, notas, nombreCliente, celularCliente],
   )).rows[0];
 
 const CAMPOS = `r.id, r.usuario_id, to_char(r.fecha, 'YYYY-MM-DD') AS fecha,
-                to_char(r.hora, 'HH24:MI') AS hora, r.num_personas, r.estado, r.notas`;
+                to_char(r.hora, 'HH24:MI') AS hora, r.num_personas, r.estado, r.notas,
+                r.nombre_cliente, r.celular_cliente`;
 
-exports.listarTodas = async () =>
-  (await pool.query(
-    `SELECT ${CAMPOS}, u.nombre AS usuario_nombre
-     FROM reservas r JOIN usuarios u ON u.id = r.usuario_id
-     ORDER BY r.fecha, r.hora`
-  )).rows;
+const CAMPOS_LISTADO = `r.id, r.usuario_id, to_char(r.fecha, 'YYYY-MM-DD') AS fecha,
+                        to_char(r.hora, 'HH24:MI') AS hora, r.num_personas, r.estado, r.notas,
+                        COALESCE(r.nombre_cliente, u.nombre) AS nombre_cliente,
+                        r.celular_cliente,
+                        u.nombre AS usuario_nombre`;
 
-exports.listarDeUsuario = async (usuarioId) =>
-  (await pool.query(
-    `SELECT ${CAMPOS} FROM reservas r WHERE r.usuario_id = $1 ORDER BY r.fecha, r.hora`,
-    [usuarioId]
+function construirFiltrosReservas(condiciones, params, filtros = {}) {
+  if (filtros.id) {
+    params.push(filtros.id);
+    condiciones.push(`r.id = $${params.length}`);
+  }
+  if (filtros.q) {
+    params.push(`%${filtros.q}%`);
+    const idx = params.length;
+    condiciones.push(
+      `(r.id::text ILIKE $${idx} OR COALESCE(r.nombre_cliente, u.nombre) ILIKE $${idx} OR COALESCE(r.celular_cliente, '') ILIKE $${idx})`,
+    );
+  }
+}
+
+exports.listarTodas = async (filtros = {}) => {
+  const condiciones = [];
+  const params = [];
+  construirFiltrosReservas(condiciones, params, filtros);
+  const where = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : '';
+  return (await pool.query(
+    `SELECT ${CAMPOS_LISTADO}
+     FROM reservas r
+     JOIN usuarios u ON u.id = r.usuario_id
+     ${where}
+     ORDER BY r.fecha, r.hora`,
+    params,
   )).rows;
+};
+
+exports.listarDeUsuario = async (usuarioId, filtros = {}) => {
+  const condiciones = ['r.usuario_id = $1'];
+  const params = [usuarioId];
+  construirFiltrosReservas(condiciones, params, filtros);
+  return (await pool.query(
+    `SELECT ${CAMPOS_LISTADO}
+     FROM reservas r
+     JOIN usuarios u ON u.id = r.usuario_id
+     WHERE ${condiciones.join(' AND ')}
+     ORDER BY r.fecha, r.hora`,
+    params,
+  )).rows;
+};
 
 exports.buscarPorId = async (id) =>
   (await pool.query('SELECT * FROM reservas WHERE id = $1', [id])).rows[0];

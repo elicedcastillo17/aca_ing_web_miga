@@ -8,6 +8,9 @@ export const productosMock = [
     nombre: 'Hogaza de masa madre',
     categoria: 'Panes',
     precio: 18000,
+    stock: 60,
+    disponible: true,
+    imagen_url: '',
     descripcion: 'Pan artesanal de fermentación lenta.',
     destacado: true,
   },
@@ -16,6 +19,9 @@ export const productosMock = [
     nombre: 'Croissant',
     categoria: 'Dulces',
     precio: 7000,
+    stock: 30,
+    disponible: true,
+    imagen_url: '',
     descripcion: 'Croissant artesanal de mantequilla.',
     destacado: false,
   },
@@ -24,6 +30,9 @@ export const productosMock = [
     nombre: 'Café americano',
     categoria: 'Café y bebidas',
     precio: 5000,
+    stock: 40,
+    disponible: true,
+    imagen_url: '',
     descripcion: 'Café colombiano recién preparado.',
     destacado: false,
   },
@@ -41,4 +50,11 @@ export const administradorMock = {
   nombre: 'Administrador',
   correo: 'admin@panaderia.com',
   rol: 'admin',
+}
+
+export const empleadoMock = {
+  id: 3,
+  nombre: 'Empleado Demo',
+  correo: 'empleado@panaderia.com',
+  rol: 'empleado',
 }

@@ -46,6 +46,8 @@ export function AuthProvider({ children }) {
 
   const estaAutenticado = Boolean(usuario)
   const esAdmin = usuario?.rol === 'admin'
+  const esEmpleado = usuario?.rol === 'empleado'
+  const esStaff = esAdmin || esEmpleado
 
   return (
     <AuthContext.Provider
@@ -56,6 +58,8 @@ export function AuthProvider({ children }) {
         cerrarSesion,
         estaAutenticado,
         esAdmin,
+        esEmpleado,
+        esStaff,
       }}
     >
       {children}

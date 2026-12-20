@@ -6,7 +6,14 @@ import { useAuth } from '../context/AuthContext'
 function Navbar() {
   const [menuAbierto, setMenuAbierto] = useState(false)
   const { cantidadProductos } = useCart()
-  const { usuario, estaAutenticado, esAdmin, cerrarSesion } = useAuth()
+  const { usuario, estaAutenticado, esAdmin, esStaff, cerrarSesion } = useAuth()
+
+  const etiquetaRol =
+    usuario?.rol === 'admin'
+      ? 'Admin'
+      : usuario?.rol === 'empleado'
+        ? 'Empleado'
+        : 'Cliente'
 
   const enlace = ({ isActive }) =>
     `transition hover:text-crust ${
@@ -43,14 +50,21 @@ function Navbar() {
               </span>
             )}
           </NavLink>
-          {esAdmin && (
-            <NavLink to="/admin" className={enlace}>Admin</NavLink>
+          {esStaff && (
+            <NavLink to="/admin" className={enlace}>
+              {esAdmin ? 'Admin' : 'Panel'}
+            </NavLink>
           )}
           {estaAutenticado ? (
             <div className="flex items-center gap-3">
-              <span className="text-xs font-semibold text-soft">
-                {usuario?.nombre}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-soft">
+                  {usuario?.nombre}
+                </span>
+                <span className="rounded-full bg-flour px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-crust">
+                  {etiquetaRol}
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={handleCerrarSesion}
@@ -81,14 +95,21 @@ function Navbar() {
           <NavLink to="/menu" onClick={cerrarMenu} className={enlace}>Menú</NavLink>
           <NavLink to="/reservas" onClick={cerrarMenu} className={enlace}>Reservas</NavLink>
           <NavLink to="/pedidos" onClick={cerrarMenu} className={enlace}>Pedidos</NavLink>
-          {esAdmin && (
-            <NavLink to="/admin" onClick={cerrarMenu} className={enlace}>Admin</NavLink>
+          {esStaff && (
+            <NavLink to="/admin" onClick={cerrarMenu} className={enlace}>
+              {esAdmin ? 'Admin' : 'Panel'}
+            </NavLink>
           )}
           {estaAutenticado ? (
             <div className="flex items-center justify-between border-t border-line pt-3">
-              <span className="text-xs font-semibold text-soft">
-                {usuario?.nombre}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-soft">
+                  {usuario?.nombre}
+                </span>
+                <span className="rounded-full bg-flour px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-crust">
+                  {etiquetaRol}
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={handleCerrarSesion}

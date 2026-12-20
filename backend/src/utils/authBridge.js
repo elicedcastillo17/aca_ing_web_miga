@@ -50,6 +50,13 @@ function fallbackSoloAdmin(req, res, next) {
   next();
 }
 
+function fallbackSoloStaff(req, res, next) {
+  if (!req.usuario || (req.usuario.rol !== 'admin' && req.usuario.rol !== 'empleado')) {
+    throw new AppError(403, 'Esta acción es solo para personal autorizado');
+  }
+  next();
+}
+
 function verificarToken(req, res, next) {
   const mod = loadAuthModule();
   if (mod && typeof mod.verificarToken === 'function') {
@@ -66,4 +73,12 @@ function soloAdmin(req, res, next) {
   return fallbackSoloAdmin(req, res, next);
 }
 
-module.exports = { verificarToken, soloAdmin };
+function soloStaff(req, res, next) {
+  const mod = loadAuthModule();
+  if (mod && typeof mod.soloStaff === 'function') {
+    return mod.soloStaff(req, res, next);
+  }
+  return fallbackSoloStaff(req, res, next);
+}
+
+module.exports = { verificarToken, soloAdmin, soloStaff };

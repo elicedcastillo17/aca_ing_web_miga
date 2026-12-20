@@ -8,7 +8,7 @@ CREATE TABLE usuarios (
   nombre VARCHAR(100) NOT NULL,
   correo VARCHAR(150) NOT NULL UNIQUE,
   contrasena VARCHAR(255) NOT NULL,
-  rol VARCHAR(10) NOT NULL DEFAULT 'cliente' CHECK (rol IN ('cliente', 'admin'))
+  rol VARCHAR(10) NOT NULL DEFAULT 'cliente' CHECK (rol IN ('cliente', 'empleado', 'admin'))
 );
 
 CREATE TABLE productos (
@@ -28,7 +28,9 @@ CREATE TABLE pedidos (
   fecha TIMESTAMP NOT NULL DEFAULT NOW(),
   estado VARCHAR(15) NOT NULL DEFAULT 'pendiente'
     CHECK (estado IN ('pendiente', 'preparando', 'entregado', 'cancelado')),
-  total NUMERIC(10, 2) NOT NULL DEFAULT 0
+  total NUMERIC(10, 2) NOT NULL DEFAULT 0,
+  nombre_cliente VARCHAR(100),
+  celular_cliente VARCHAR(20)
 );
 
 CREATE TABLE detalle_pedido (
@@ -57,5 +59,7 @@ CREATE TABLE reservas (
   num_personas INTEGER NOT NULL CHECK (num_personas BETWEEN 1 AND 10),
   estado VARCHAR(15) NOT NULL DEFAULT 'pendiente'
     CHECK (estado IN ('pendiente', 'confirmada', 'cancelada')),
-  notas TEXT
+  notas TEXT,
+  nombre_cliente VARCHAR(100),
+  celular_cliente VARCHAR(20)
 );

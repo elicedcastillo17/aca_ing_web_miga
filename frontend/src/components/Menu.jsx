@@ -4,6 +4,8 @@ import { useCart } from '../context/CartContext'
 import { obtenerMenu } from '../services/productosService'
 import ProductCard from './ProductCard'
 import Mensaje from './Mensaje'
+import Pagination from './Pagination'
+import { usePaginacion } from '../hooks/usePaginacion'
 
 function Menu() {
   const [productos, setProductos] = useState([])
@@ -66,6 +68,16 @@ function Menu() {
     return coincideCategoria && coincideBusqueda
   })
 
+  const {
+    itemsPaginados,
+    paginaActual,
+    totalPaginas,
+    totalRegistros,
+    inicio,
+    fin,
+    irAPagina,
+  } = usePaginacion(productosFiltrados, 6, `${categoriaActiva}|${termino}`)
+
   return (
     <section id="carta" className="bg-flour px-6 py-20">
       <div className="mx-auto max-w-6xl">
@@ -125,7 +137,7 @@ function Menu() {
             </p>
 
             <div className="mt-5 grid gap-4 md:grid-cols-2">
-              {productosFiltrados.map((producto) => (
+              {itemsPaginados.map((producto) => (
                 <ProductCard
                   key={producto.id}
                   producto={producto}
@@ -133,6 +145,15 @@ function Menu() {
                 />
               ))}
             </div>
+
+            <Pagination
+              paginaActual={paginaActual}
+              totalPaginas={totalPaginas}
+              totalRegistros={totalRegistros}
+              inicio={inicio}
+              fin={fin}
+              onCambiarPagina={irAPagina}
+            />
 
             {productosFiltrados.length === 0 && !error && (
               <p className="py-12 text-center text-soft">

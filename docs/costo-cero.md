@@ -26,7 +26,9 @@ Según las páginas oficiales consultadas:
 Es decir: el uso de EC2 **no es gratis por horas**, sino que se descuenta de los créditos. Mientras la cuenta esté en el plan gratuito y queden créditos, no hay cobro a la tarjeta.
 
 - **Tipo de plan de la cuenta del equipo:** [Por confirmar con Cristian, titular de la cuenta]
-- **Créditos disponibles y fecha de vencimiento:** [Por confirmar en Billing > Créditos]
+- **Créditos disponibles y fecha de vencimiento:** [Por confirmar con Cristian]
+
+La facturación y los créditos solo son visibles para el propietario del proyecto en AWS. Con el usuario de despliegue se comprobó el 28/12/2026 que esa sección no muestra datos, así que estos dos valores los debe leer y completar el titular.
 
 ## 3. Límites que aplican a nuestro despliegue
 

@@ -4,6 +4,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Mensaje from '../components/Mensaje'
 
+const CORREO_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 function Login() {
   const navigate = useNavigate()
   const { iniciarSesion } = useAuth()
@@ -11,11 +13,28 @@ function Login() {
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')
   const [error, setError] = useState('')
+  const [errores, setErrores] = useState({})
   const [cargando, setCargando] = useState(false)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+
+    // Validación en el cliente antes de enviar (PF-01): si hay errores no se hace la petición
+    const nuevosErrores = {}
+    if (!correo.trim()) {
+      nuevosErrores.correo = 'El correo es obligatorio.'
+    } else if (!CORREO_REGEX.test(correo.trim())) {
+      nuevosErrores.correo = 'Escribe un correo válido, por ejemplo nombre@correo.com.'
+    }
+    if (!contrasena) {
+      nuevosErrores.contrasena = 'La contraseña es obligatoria.'
+    }
+    setErrores(nuevosErrores)
+    if (Object.keys(nuevosErrores).length > 0) {
+      return
+    }
+
     setCargando(true)
 
     try {
@@ -51,7 +70,7 @@ function Login() {
           Ingresa a tu cuenta para disfrutar nuestros productos.
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
           <div>
             <label htmlFor="correo" className="mb-2 block text-sm font-semibold">
               Correo electrónico
@@ -60,12 +79,16 @@ function Login() {
               id="correo"
               name="correo"
               type="email"
-              required
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
               placeholder="tu@correo.com"
               className="w-full rounded-xl border border-line bg-flour px-4 py-3 outline-none focus:border-crust"
             />
+            {errores.correo && (
+              <p className="mt-2 text-sm font-semibold text-red-600" role="alert">
+                {errores.correo}
+              </p>
+            )}
           </div>
 
           <div>
@@ -76,12 +99,16 @@ function Login() {
               id="contrasena"
               name="contrasena"
               type="password"
-              required
               value={contrasena}
               onChange={(e) => setContrasena(e.target.value)}
               placeholder="Ingresa tu contraseña"
               className="w-full rounded-xl border border-line bg-flour px-4 py-3 outline-none focus:border-crust"
             />
+            {errores.contrasena && (
+              <p className="mt-2 text-sm font-semibold text-red-600" role="alert">
+                {errores.contrasena}
+              </p>
+            )}
           </div>
 
           {error && <Mensaje tipo="error" texto={error} />}

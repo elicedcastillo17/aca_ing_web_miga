@@ -1,0 +1,30 @@
+meta {
+  name: 15 Reserva fuera de horario
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/reservas
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+body:json {
+  {
+    "fecha": "2027-06-15",
+    "hora": "03:00",
+    "num_personas": 2,
+    "notas": ""
+  }
+}
+
+tests {
+  test("devuelve 400 fuera de horario", function () {
+    expect(res.status).to.equal(400);
+  });
+}

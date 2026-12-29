@@ -1,0 +1,65 @@
+name: Deploy
+
+# Actualiza la instancia EC2 por AWS Systems Manager (SSM), sin abrir el puerto 22.
+# Necesita cuatro secretos del repositorio: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY,
+# AWS_REGION (us-east-2) y EC2_INSTANCE_ID. Si faltan, el despliegue se omite con un aviso
+# en lugar de fallar.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      EC2_INSTANCE_ID: ${{ secrets.EC2_INSTANCE_ID }}
+    steps:
+      - name: Comprobar secretos
+        id: secretos
+        run: |
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$AWS_REGION" ] || [ -z "$EC2_INSTANCE_ID" ]; then
+            echo "::notice::Faltan secretos de AWS en el repositorio. Se omite el despliegue."
+            echo "listo=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configurar credenciales de AWS
+        if: steps.secretos.outputs.listo == 'true'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Actualizar la instancia EC2 con SSM
+        if: steps.secretos.outputs.listo == 'true'
+        run: |
+          # set -e hace que el script remoto se detenga en el primer error (por ejemplo, si falla git pull).
+          # El ultimo comando espera a que la API responda en /api/salud; si no responde, el despliegue falla.
+          ID=$(aws ssm send-command \
+            --instance-ids "$EC2_INSTANCE_ID" \
+            --document-name "AWS-RunShellScript" \
+            --comment "Deploy panaderia" \
+            --parameters 'commands=["set -e","cd /home/ubuntu/panaderia","sudo -u ubuntu git pull","docker compose up -d --build db api","for i in $(seq 1 30); do if curl -sf http://localhost:3000/api/salud; then exit 0; fi; sleep 2; done; echo La API no respondio en /api/salud; exit 1"]' \
+            --query Command.CommandId --output text)
+          echo "Comando enviado: $ID"
+
+          # El waiter devuelve error si el comando falla; el estado real se revisa abajo.
+          aws ssm wait command-executed --command-id "$ID" --instance-id "$EC2_INSTANCE_ID" || true
+
+          ESTADO=$(aws ssm get-command-invocation --command-id "$ID" --instance-id "$EC2_INSTANCE_ID" --query Status --output text)
+          echo "Estado del comando en SSM: $ESTADO"
+          echo "----- Salida -----"
+          aws ssm get-command-invocation --command-id "$ID" --instance-id "$EC2_INSTANCE_ID" --query StandardOutputContent --output text
+          echo "----- Errores -----"
+          aws ssm get-command-invocation --command-id "$ID" --instance-id "$EC2_INSTANCE_ID" --query StandardErrorContent --output text
+
+          if [ "$ESTADO" != "Success" ]; then
+            echo "::error::El despliegue en la instancia termino en estado $ESTADO. Revisa la salida de SSM en este paso."
+            exit 1
+          fi

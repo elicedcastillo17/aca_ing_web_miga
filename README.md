@@ -62,6 +62,6 @@ Cada carpeta tiene su propio `AGENTS.md` con reglas y límites claros para traba
 
 ## Enlaces del proyecto
 
-- **API en la nube (AWS):** *(pendiente de despliegue)*
-- **Documentación Swagger:** `/api-docs`
+- **API en la nube (AWS):** http://3.142.42.249:3000/api *(EC2 `t3.micro`, región us-east-2; comprobación: `/api/salud`)*
+- **Documentación Swagger:** http://3.142.42.249:3000/api-docs
 - **Video de sustentación (YouTube):** *(pendiente de publicación)*

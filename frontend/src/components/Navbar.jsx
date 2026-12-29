@@ -41,6 +41,7 @@ function Navbar() {
         <nav className="hidden items-center gap-5 text-sm font-medium md:flex">
           <NavLink to="/" className={enlace}>Inicio</NavLink>
           <NavLink to="/menu" className={enlace}>Menú</NavLink>
+          <NavLink to="/horarios" className={enlace}>Horarios</NavLink>
           <NavLink to="/reservas" className={enlace}>Reservas</NavLink>
           <NavLink to="/pedidos" className={enlace}>
             Pedidos
@@ -93,6 +94,7 @@ function Navbar() {
         <nav className="flex flex-col gap-4 border-t border-line bg-paper px-6 py-5 text-sm font-medium md:hidden">
           <NavLink to="/" onClick={cerrarMenu} className={enlace}>Inicio</NavLink>
           <NavLink to="/menu" onClick={cerrarMenu} className={enlace}>Menú</NavLink>
+          <NavLink to="/horarios" onClick={cerrarMenu} className={enlace}>Horarios</NavLink>
           <NavLink to="/reservas" onClick={cerrarMenu} className={enlace}>Reservas</NavLink>
           <NavLink to="/pedidos" onClick={cerrarMenu} className={enlace}>Pedidos</NavLink>
           {esStaff && (

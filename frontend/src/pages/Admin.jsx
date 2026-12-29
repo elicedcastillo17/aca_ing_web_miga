@@ -15,7 +15,7 @@ import {
   obtenerReservas,
   actualizarEstadoReserva,
 } from '../services/reservasService'
-import { obtenerHorarios } from '../services/horariosService'
+import { obtenerHorarios, actualizarHorario } from '../services/horariosService'
 import Mensaje from '../components/Mensaje'
 import Pagination from '../components/Pagination'
 import { usePaginacion } from '../hooks/usePaginacion'
@@ -92,6 +92,13 @@ function Admin() {
   const [errorProducto, setErrorProducto] = useState('')
   const [mensajeProducto, setMensajeProducto] = useState('')
   const [busquedaProductos, setBusquedaProductos] = useState('')
+
+  // Edición de horarios (solo admin)
+  const [horarioEditandoId, setHorarioEditandoId] = useState(null)
+  const [formHorario, setFormHorario] = useState(null)
+  const [guardandoHorario, setGuardandoHorario] = useState(false)
+  const [errorHorario, setErrorHorario] = useState('')
+  const [mensajeHorario, setMensajeHorario] = useState('')
 
   // Búsquedas staff
   const [busquedaPedidos, setBusquedaPedidos] = useState('')
@@ -270,6 +277,70 @@ function Admin() {
       )
     } finally {
       setEliminandoId(null)
+    }
+  }
+
+  // --- Edición de horarios (PUT /horarios/:id, solo admin) ---
+  const iniciarEdicionHorario = (horario) => {
+    setErrorHorario('')
+    setMensajeHorario('')
+    setHorarioEditandoId(horario.id)
+    setFormHorario({
+      hora_apertura: String(horario.hora_apertura || '').slice(0, 5),
+      hora_cierre: String(horario.hora_cierre || '').slice(0, 5),
+      cupo_por_franja: String(horario.cupo_por_franja ?? ''),
+      activo: horario.activo !== false,
+    })
+  }
+
+  const cancelarEdicionHorario = () => {
+    setHorarioEditandoId(null)
+    setFormHorario(null)
+    setErrorHorario('')
+  }
+
+  const guardarHorario = async (e) => {
+    e.preventDefault()
+    setErrorHorario('')
+    setMensajeHorario('')
+
+    const cupo = Number(formHorario.cupo_por_franja)
+    if (!formHorario.hora_apertura || !formHorario.hora_cierre) {
+      setErrorHorario('Indica la hora de apertura y la hora de cierre.')
+      return
+    }
+    if (formHorario.hora_cierre <= formHorario.hora_apertura) {
+      setErrorHorario('La hora de cierre debe ser mayor que la hora de apertura.')
+      return
+    }
+    if (!Number.isInteger(cupo) || cupo <= 0) {
+      setErrorHorario('El cupo por franja debe ser un número entero mayor a 0.')
+      return
+    }
+
+    setGuardandoHorario(true)
+    try {
+      const actualizado = await actualizarHorario(horarioEditandoId, {
+        hora_apertura: formHorario.hora_apertura,
+        hora_cierre: formHorario.hora_cierre,
+        cupo_por_franja: cupo,
+        activo: formHorario.activo,
+      })
+
+      setHorarios((anteriores) =>
+        anteriores.map((horario) =>
+          horario.id === horarioEditandoId
+            ? { ...horario, ...(actualizado || {}) }
+            : horario
+        )
+      )
+      setMensajeHorario('El horario se actualizó correctamente.')
+      setHorarioEditandoId(null)
+      setFormHorario(null)
+    } catch (err) {
+      setErrorHorario(err.message || 'No fue posible actualizar el horario.')
+    } finally {
+      setGuardandoHorario(false)
     }
   }
 
@@ -999,6 +1070,17 @@ function Admin() {
                 Horarios del negocio
               </h2>
 
+              {esAdmin && (
+                <p className="mt-2 text-sm text-soft">
+                  Usa «Editar» para cambiar la apertura, el cierre, el cupo o cerrar un día.
+                </p>
+              )}
+
+              <div className="mt-4 space-y-3">
+                {mensajeHorario && <Mensaje tipo="exito" texto={mensajeHorario} />}
+                {errorHorario && <Mensaje tipo="error" texto={errorHorario} />}
+              </div>
+
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 {horarios.map((horario) => {
                   const nombreDia =
@@ -1006,6 +1088,84 @@ function Admin() {
                     horario.dia ||
                     `Día ${horario.dia_semana}`
                   const cerrado = horario.activo === false
+
+                  if (esAdmin && horarioEditandoId === horario.id && formHorario) {
+                    return (
+                      <form
+                        key={horario.id}
+                        onSubmit={guardarHorario}
+                        noValidate
+                        className="rounded-xl border border-crust bg-flour p-4"
+                      >
+                        <span className="font-semibold text-ink">{nombreDia}</span>
+
+                        <div className="mt-3 grid grid-cols-2 gap-3">
+                          <label className="text-xs font-semibold text-soft">
+                            Apertura
+                            <input
+                              type="time"
+                              value={formHorario.hora_apertura}
+                              onChange={(e) =>
+                                setFormHorario({ ...formHorario, hora_apertura: e.target.value })
+                              }
+                              className="mt-1 w-full rounded-lg border border-line bg-paper px-2 py-2 text-sm text-ink"
+                            />
+                          </label>
+                          <label className="text-xs font-semibold text-soft">
+                            Cierre
+                            <input
+                              type="time"
+                              value={formHorario.hora_cierre}
+                              onChange={(e) =>
+                                setFormHorario({ ...formHorario, hora_cierre: e.target.value })
+                              }
+                              className="mt-1 w-full rounded-lg border border-line bg-paper px-2 py-2 text-sm text-ink"
+                            />
+                          </label>
+                          <label className="text-xs font-semibold text-soft">
+                            Cupo por franja
+                            <input
+                              type="number"
+                              min="1"
+                              value={formHorario.cupo_por_franja}
+                              onChange={(e) =>
+                                setFormHorario({ ...formHorario, cupo_por_franja: e.target.value })
+                              }
+                              className="mt-1 w-full rounded-lg border border-line bg-paper px-2 py-2 text-sm text-ink"
+                            />
+                          </label>
+                          <label className="flex items-end gap-2 pb-2 text-sm font-semibold text-ink">
+                            <input
+                              type="checkbox"
+                              checked={formHorario.activo}
+                              onChange={(e) =>
+                                setFormHorario({ ...formHorario, activo: e.target.checked })
+                              }
+                            />
+                            Abierto
+                          </label>
+                        </div>
+
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          <button
+                            type="submit"
+                            disabled={guardandoHorario}
+                            className="rounded-full bg-ink px-4 py-2 text-xs font-semibold text-white transition hover:bg-crust disabled:opacity-50"
+                          >
+                            {guardandoHorario ? 'Guardando...' : 'Guardar'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={cancelarEdicionHorario}
+                            disabled={guardandoHorario}
+                            className="rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink disabled:opacity-50"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </form>
+                    )
+                  }
 
                   return (
                     <div
@@ -1031,6 +1191,15 @@ function Admin() {
                           ? 'Cerrado'
                           : `${String(horario.hora_apertura || '').slice(0, 5)} - ${String(horario.hora_cierre || '').slice(0, 5)}`}
                       </span>
+                      {esAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => iniciarEdicionHorario(horario)}
+                          className="rounded-full border border-line bg-paper px-3 py-1 text-xs font-semibold text-ink transition hover:border-crust"
+                        >
+                          Editar
+                        </button>
+                      )}
                     </div>
                   )
                 })}

@@ -4,6 +4,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Mensaje from '../components/Mensaje'
 
+const CORREO_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 function Registro() {
   const navigate = useNavigate()
   const { registrarUsuario } = useAuth()
@@ -13,11 +15,34 @@ function Registro() {
   const [telefono, setTelefono] = useState('')
   const [contrasena, setContrasena] = useState('')
   const [error, setError] = useState('')
+  const [errores, setErrores] = useState({})
   const [cargando, setCargando] = useState(false)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+
+    // Validación en el cliente antes de enviar (PF-02): si hay errores no se hace la petición
+    const nuevosErrores = {}
+    if (nombre.trim().length < 3) {
+      nuevosErrores.nombre = 'Escribe tu nombre completo (mínimo 3 caracteres).'
+    }
+    if (!correo.trim()) {
+      nuevosErrores.correo = 'El correo es obligatorio.'
+    } else if (!CORREO_REGEX.test(correo.trim())) {
+      nuevosErrores.correo = 'Escribe un correo válido, por ejemplo nombre@correo.com.'
+    }
+    if (telefono.trim().length < 7) {
+      nuevosErrores.telefono = 'Escribe un teléfono de contacto (mínimo 7 dígitos).'
+    }
+    if (contrasena.length < 8) {
+      nuevosErrores.contrasena = 'La contraseña debe tener mínimo 8 caracteres.'
+    }
+    setErrores(nuevosErrores)
+    if (Object.keys(nuevosErrores).length > 0) {
+      return
+    }
+
     setCargando(true)
 
     try {
@@ -54,7 +79,7 @@ function Registro() {
           Regístrate para disfrutar nuestros productos y realizar tus pedidos.
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
           <div>
             <label htmlFor="nombre" className="mb-2 block text-sm font-semibold">
               Nombre completo
@@ -63,13 +88,16 @@ function Registro() {
               id="nombre"
               name="nombre"
               type="text"
-              required
-              minLength={3}
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
               placeholder="Tu nombre"
               className="w-full rounded-xl border border-line bg-flour px-4 py-3 outline-none focus:border-crust"
             />
+            {errores.nombre && (
+              <p className="mt-2 text-sm font-semibold text-red-600" role="alert">
+                {errores.nombre}
+              </p>
+            )}
           </div>
 
           <div>
@@ -80,12 +108,16 @@ function Registro() {
               id="correo"
               name="correo"
               type="email"
-              required
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
               placeholder="tu@correo.com"
               className="w-full rounded-xl border border-line bg-flour px-4 py-3 outline-none focus:border-crust"
             />
+            {errores.correo && (
+              <p className="mt-2 text-sm font-semibold text-red-600" role="alert">
+                {errores.correo}
+              </p>
+            )}
           </div>
 
           <div>
@@ -96,13 +128,16 @@ function Registro() {
               id="telefono"
               name="telefono"
               type="tel"
-              required
-              minLength={7}
               value={telefono}
               onChange={(e) => setTelefono(e.target.value)}
               placeholder="Tu número de contacto"
               className="w-full rounded-xl border border-line bg-flour px-4 py-3 outline-none focus:border-crust"
             />
+            {errores.telefono && (
+              <p className="mt-2 text-sm font-semibold text-red-600" role="alert">
+                {errores.telefono}
+              </p>
+            )}
           </div>
 
           <div>
@@ -113,13 +148,16 @@ function Registro() {
               id="contrasena"
               name="contrasena"
               type="password"
-              required
-              minLength={8}
               value={contrasena}
               onChange={(e) => setContrasena(e.target.value)}
               placeholder="Mínimo 8 caracteres"
               className="w-full rounded-xl border border-line bg-flour px-4 py-3 outline-none focus:border-crust"
             />
+            {errores.contrasena && (
+              <p className="mt-2 text-sm font-semibold text-red-600" role="alert">
+                {errores.contrasena}
+              </p>
+            )}
           </div>
 
           {error && <Mensaje tipo="error" texto={error} />}

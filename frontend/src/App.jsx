@@ -71,6 +71,16 @@ function Inicio() {
   )
 }
 
+// Vista propia de horarios (/horarios): tabla de lunes a domingo con estado abierto o cerrado
+function PaginaHorarios() {
+  return (
+    <main className="min-h-screen bg-flour text-ink">
+      <Horarios />
+      <Footer />
+    </main>
+  )
+}
+
 function App() {
   return (
     <>
@@ -80,6 +90,7 @@ function App() {
         {/* Rutas públicas */}
         <Route path="/" element={<Inicio />} />
         <Route path="/menu" element={<Menu />} />
+        <Route path="/horarios" element={<PaginaHorarios />} />
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Registro />} />
         <Route path="/producto/:id" element={<ProductoDetalle />} />

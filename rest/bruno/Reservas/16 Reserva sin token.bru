@@ -1,0 +1,26 @@
+meta {
+  name: 16 Reserva sin token
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/reservas
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "fecha": "2027-06-15",
+    "hora": "10:00",
+    "num_personas": 2,
+    "notas": ""
+  }
+}
+
+tests {
+  test("devuelve 401 sin token", function () {
+    expect(res.status).to.equal(401);
+  });
+}

@@ -1,0 +1,30 @@
+meta {
+  name: 14 Reserva valida
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/reservas
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+body:json {
+  {
+    "fecha": "2027-06-15",
+    "hora": "10:00",
+    "num_personas": 2,
+    "notas": ""
+  }
+}
+
+tests {
+  test("devuelve 201 con reserva valida", function () {
+    expect(res.status).to.equal(201);
+  });
+}

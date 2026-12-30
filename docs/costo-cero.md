@@ -1,6 +1,6 @@
 # Análisis de costo cero (AWS)
 
-> Las condiciones del plan gratuito se tomaron de las páginas oficiales de AWS el día de la consulta. Los datos del despliegue se leyeron de la consola de la cuenta del equipo. Lo marcado como **[Por confirmar]** no se pudo verificar y no debe citarse como dato.
+> Las condiciones del plan gratuito se tomaron de las páginas oficiales de AWS el día de la consulta. Los datos del despliegue se leyeron de la consola de la cuenta del equipo.
 
 **Fecha de consulta:** 28/12/2026 (condiciones del plan) y 29/12/2026 (datos de la cuenta y de la IP pública)
 
@@ -10,6 +10,7 @@
 - Uso del Free Tier en Amazon EC2: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-free-tier-usage.html
 - Direcciones IP elásticas: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/elastic-ip-addresses-eip.html
 - Cargo por direcciones IPv4 públicas: https://aws.amazon.com/blogs/aws/new-aws-public-ipv4-address-charge-public-ip-insights/
+- Precios de Amazon EC2 bajo demanda (apartado de transferencia de datos): https://aws.amazon.com/ec2/pricing/on-demand/
 
 ## 1. Servicio elegido y modelo de nube
 
@@ -41,7 +42,7 @@ Datos de la cuenta del equipo, leídos en la página de inicio de la consola (cu
 | Cómputo | 1 instancia `t3.micro` (`panaderia-api`) | `t3.micro` figura entre los tipos marcados como elegibles para Free Tier |
 | Almacenamiento | 1 disco EBS de 20 GiB tipo `gp3` | `gp3` figura entre los tipos de volumen elegibles para Free Tier |
 | Imagen | Ubuntu Server 24.04 LTS | Deben usarse imágenes marcadas como elegibles |
-| Red | 1 dirección IP elástica (IPv4 pública fija); tráfico de pruebas y demostración | AWS cobra por todas las direcciones IPv4 públicas, estén en uso o no: 0,005 USD por hora según el anuncio oficial. Se descuenta de los créditos. Costo de la transferencia de salida: [Por confirmar] |
+| Red | 1 dirección IP elástica (IPv4 pública fija); tráfico de pruebas y demostración | AWS cobra por todas las direcciones IPv4 públicas, estén en uso o no: 0,005 USD por hora según el anuncio oficial. Se descuenta de los créditos. Transferencia de salida a internet: los primeros 100 GB al mes son gratis, sumando todos los servicios y regiones; el tráfico de pruebas del proyecto queda muy por debajo. |
 | Duración | Instancia actual encendida desde el 29/12/2026 | 6 meses desde la creación de la cuenta o hasta agotar créditos |
 
 El consumo exacto en dólares no se calculó aquí. Se consulta en la consola, en Administración de facturación y costos.

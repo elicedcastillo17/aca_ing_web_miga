@@ -40,12 +40,12 @@ jobs:
         if: steps.secretos.outputs.listo == 'true'
         run: |
           # set -e hace que el script remoto se detenga en el primer error (por ejemplo, si falla git pull).
-          # El ultimo comando espera a que la API responda en /api/salud; si no responde, el despliegue falla.
+          # El ultimo comando espera a que respondan la API (/api/salud) y el sitio web (puerto 5173); si no, el despliegue falla.
           ID=$(aws ssm send-command \
             --instance-ids "$EC2_INSTANCE_ID" \
             --document-name "AWS-RunShellScript" \
             --comment "Deploy panaderia" \
-            --parameters 'commands=["set -e","cd /home/ubuntu/panaderia","sudo -u ubuntu git pull","docker compose up -d --build db api","for i in $(seq 1 30); do if curl -sf http://localhost:3000/api/salud; then exit 0; fi; sleep 2; done; echo La API no respondio en /api/salud; exit 1"]' \
+            --parameters 'commands=["set -e","cd /home/ubuntu/panaderia","sudo -u ubuntu git pull","docker compose up -d --build","for i in $(seq 1 30); do if curl -sf http://localhost:3000/api/salud && curl -sf -o /dev/null http://localhost:5173/; then exit 0; fi; sleep 2; done; echo La API o el sitio no respondieron; exit 1"]' \
             --query Command.CommandId --output text)
           echo "Comando enviado: $ID"
 
